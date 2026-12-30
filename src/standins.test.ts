@@ -1,6 +1,6 @@
-// The rule that keeps silent files out of a release.
+// The rule that keeps silent files out of every build.
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -19,13 +19,18 @@ it('tells silence from sound', () => {
   writeFileSync(join(dir, 'quiet.mp3'), Buffer.alloc(50_000, 'frame'));
   writeFileSync(join(dir, 'empty.mp3'), '');
   expect(standins(dir)).toEqual(['empty', 'quiet']);
-  expect(standins(real)).not.toContain('fan-wind');
 });
 
-it('lets a release build start only when every recording is real', () => {
-  const load = (flag: string) => spawnSync(process.execPath, ['-e', "require('./app.config.js')"], { cwd: join(import.meta.dirname, '..'), env: { ...process.env, APP_TEST_TOOLS: flag }, encoding: 'utf8' });
-  expect(load('1').status).toBe(0);
-  const release = load(''), silent = standins(real);
-  expect(release.status === 0).toBe(silent.length === 0);
-  for (const name of silent) expect(release.stderr).toContain(name);
+it('starts no build with a silent recording', () => {
+  expect(standins(real)).toEqual([]);
+  expect(readdirSync(real)).toHaveLength(10);
+  const app = join(import.meta.dirname, '..');
+  for (const f of ['app.config.js', 'scripts/standins.js']) { mkdirSync(join(dir, f, '..'), { recursive: true }); copyFileSync(join(app, f), join(dir, f)); }
+  mkdirSync(join(dir, 'assets/sounds'), { recursive: true });
+  const load = () => spawnSync(process.execPath, ['-e', "require('./app.config.js')"], { cwd: dir, encoding: 'utf8' });
+  copyFileSync(join(real, 'fan-wind.mp3'), join(dir, 'assets/sounds/fan-wind.mp3'));
+  expect(load().status).toBe(0);
+  writeFileSync(join(dir, 'assets/sounds/rain-kolkata.mp3'), Buffer.alloc(50_000));
+  expect(load().status).not.toBe(0);
+  expect(load().stderr).toContain('rain-kolkata');
 });

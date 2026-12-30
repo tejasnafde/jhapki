@@ -70,6 +70,7 @@ let stale = false;
 let listening = false;
 /** The lock screen player loses its buttons each time it is hidden. */
 let controls = false;
+let shown: PlaybackNotificationInfo = {};
 let worn = 0;
 let failedAt = 0;
 
@@ -403,12 +404,15 @@ export async function showNowPlaying(n: NowPlaying): Promise<void> {
     speed: 1,
     state: n.playing ? 'playing' : 'paused',
   };
+  shown = info;
   try {
     await PlaybackNotificationManager.show(info);
     if (controls) return;
     controls = true;
     await PlaybackNotificationManager.enableControl('play', true);
     await PlaybackNotificationManager.enableControl('pause', true);
+    // The buttons only reach Android's media session, and so headsets and Android 13, with the next update.
+    if (controls) await PlaybackNotificationManager.show(shown);
   } catch {
     // no player on the lock screen; the sound itself is not affected
   }

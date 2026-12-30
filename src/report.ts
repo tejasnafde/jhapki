@@ -6,9 +6,12 @@ import { track } from './events';
 
 export type MailKind = 'Feedback' | 'Problem';
 
+// Some Samsung phones give the whole build number as the system's name.
+const system = Platform.OS === 'android' ? 'Android' : Device.osName ?? Platform.OS;
+
 /** A mail draft to the owner. A problem report lists the app and phone details in the draft, where the user can delete them. */
 function mailto(kind: MailKind): string {
-  const phone = [`App: ${BRAND.name} ${BRAND.version}`, Device.modelName ? `Phone: ${Device.modelName}` : '', `System: ${Device.osName ?? Platform.OS} ${Device.osVersion ?? Platform.Version}`].filter(Boolean).join('\n');
+  const phone = [`App: ${BRAND.name} ${BRAND.version}`, Device.modelName ? `Phone: ${Device.modelName}` : '', `System: ${system} ${Device.osVersion ?? Platform.Version}`].filter(Boolean).join('\n');
   const body = kind === 'Problem' ? `What went wrong?\n\n\nThese help us find it. Delete any you would rather not send.\n${phone}` : 'What would make this better?\n\n';
   return `mailto:${BRAND.email}?subject=${encodeURIComponent(`[${BRAND.name}] ${kind}`)}&body=${encodeURIComponent(body)}`;
 }

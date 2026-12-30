@@ -1,6 +1,6 @@
-// Finds silent stand-ins among the recordings. It looks at the sound itself, so no list can be out of date:
+// Finds silent files among the recordings. It looks at the sound itself, so no list can be out of date:
 // silence packs down to almost nothing, a real recording hardly at all.
-// app.config.js uses it for every build. By hand, it fails if it finds one: node scripts/standins.js assets/sounds
+// app.config.js uses it, so every build fails with one. By hand: node scripts/standins.js assets/sounds
 const { readFileSync, readdirSync } = require('node:fs');
 const { join, parse } = require('node:path');
 const { gzipSync } = require('node:zlib');

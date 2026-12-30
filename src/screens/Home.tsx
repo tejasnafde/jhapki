@@ -9,13 +9,12 @@ import { EASE, OUT } from '../motion';
 import { go, setPlaying, usePlayer, type State } from '../player';
 import { House, PLACE } from '../scenes/House';
 import { useStill } from '../scenes/clock';
-import { SILENT_NOTE } from '../standins';
 import { C, F } from '../theme';
 import { Head, IconTap, PlayPause, T, Tap, useTick } from '../ui';
 
 function headline({ on, settings }: State): readonly [string, string] {
   if (settings.firstRun) return ['Someone left the fan off.', 'Tap it.'];
-  if (!on.length) return settings.endedAt != null ? [`Went quiet at ${clock(new Date(settings.endedAt))}.`, 'Everything is off.'] : ['The house is quiet.', 'Tap anything you want to hear.'];
+  if (!on.length) return settings.endedAt != null ? [`Went quiet at ${clock(new Date(settings.endedAt)).replace(' ', '\u00a0')}.`, 'Everything is off.'] : ['The house is quiet.', 'Tap anything you want to hear.'];
   if (on.length === MAX_SOUNDS) return ['That is a full house.', 'Tap a lit one to put it out.'];
   return [`${names(on)}.`, on.length === 1 ? 'You can add two more.' : 'You can add one more.'];
 }
@@ -63,7 +62,6 @@ export function Home() {
         <IconTap name="bookmark" label="Saved mixes" onPress={() => go('saved')} />
         <IconTap name="settings" label="Settings" onPress={() => go('settings')} />
       </View>
-      {SILENT_NOTE ? <T style={{ paddingHorizontal: 24, fontSize: 14, lineHeight: 19, color: C.gold }}>{SILENT_NOTE}</T> : null}
       <Animated.View onLayout={({ nativeEvent: { layout } }) => setBox({ w: layout.width, h: layout.height })} style={[{ flex: 1, alignItems: 'center', justifyContent: 'center', transformOrigin: [`${ax / 3.9}%`, `${ay / 5.2}%`, 0] }, zoom]}>
         {w > 0 ? <House w={w} sides={box.w > box.h * 0.76} moving={here && !asleep} /> : null}
       </Animated.View>

@@ -57,7 +57,9 @@ function Main() {
       setFront(s !== 'background');
       if (s === 'active') onFront();
     });
-    const button = BackHandler.addEventListener('hardwareBackPress', back);
+    // A new function each time: React Native ignores one it already has. When Android restarts the screen (a new text size
+    // does that), the old screen would then take away the only one.
+    const button = BackHandler.addEventListener('hardwareBackPress', () => back());
     return () => { states.remove(); button.remove(); };
   }, []);
 

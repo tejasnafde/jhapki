@@ -21,7 +21,7 @@ jobs:
     runs-on: macos-26-intel # arm64 runners were out of capacity; same Xcode
     timeout-minutes: 90
     env:
-      # Read by app.config.js. A build for TestFlight is a release build: it fails while any recording is a silent stand-in.
+      # Read by app.config.js. It shows the test crash row. Empty for TestFlight.
       APP_TEST_TOOLS: ${{ !inputs.upload && '1' || '' }}
       EXPO_NO_TELEMETRY: "1"
       CI: "1"

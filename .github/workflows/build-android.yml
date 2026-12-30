@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: "Store bundle. Fails while any recording is a silent stand-in"
+        description: "Store bundle instead of the test APK"
         type: boolean
         default: false
 permissions:
@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
-      # Read by app.config.js: allows silent stand-ins and shows the test crash row. Empty for the store bundle.
+      # Read by app.config.js: shows the test crash row. Empty for the store bundle.
       APP_TEST_TOOLS: ${{ !inputs.release && '1' || '' }}
       EXPO_NO_TELEMETRY: "1"
       CI: "1"
@@ -30,7 +30,6 @@ jobs:
         with:
           node-version: 24
       - name: Recordings are real
-        if: inputs.release
         run: node scripts/standins.js assets/sounds
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:

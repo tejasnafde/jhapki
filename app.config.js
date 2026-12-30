@@ -8,10 +8,9 @@ const android = existsSync(join(__dirname, 'google-services.json'));
 const ios = existsSync(join(__dirname, 'GoogleService-Info.plist'));
 const firebase = android || ios;
 
-// Recordings that are not published yet are silent files here. Only a test build may hold them, and it says so.
-const testTools = process.env.APP_TEST_TOOLS === '1';
+// A silent file in place of a recording must never reach anyone, so no build starts with one.
 const silent = standins(join(__dirname, 'assets/sounds'));
-if (silent.length && !testTools) throw new Error(`Silent stand-ins cannot ship: ${silent.join(', ')}. For a test build set APP_TEST_TOOLS=1.`);
+if (silent.length) throw new Error(`Silent recordings: ${silent.join(', ')}.`);
 
 const PLUGINS = [
   // Firebase's native code is always linked, so these two apply with or without the config files.
@@ -27,5 +26,5 @@ module.exports = ({ config }) => ({
   android: { ...config.android, ...(android ? { googleServicesFile: './google-services.json' } : {}) },
   ios: { ...config.ios, ...(ios ? { googleServicesFile: './GoogleService-Info.plist' } : {}) },
   // APP_TEST_TOOLS=1 adds the test crash row to a build that is not for release. Never set it for a store build.
-  extra: { ...config.extra, firebase, testTools, silent },
+  extra: { ...config.extra, firebase, testTools: process.env.APP_TEST_TOOLS === '1' },
 });

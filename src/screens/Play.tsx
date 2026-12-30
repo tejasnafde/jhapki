@@ -11,7 +11,6 @@ import { Room } from '../scenes/Room';
 import { artFile } from '../scenes/art';
 import { useStill } from '../scenes/clock';
 import { TAKES } from '../sounds';
-import { isSilent } from '../standins';
 import { C, F } from '../theme';
 import { Head, Icon, IconTap, PlayPause, Shade, T, Tap, useDrag, useTick } from '../ui';
 
@@ -177,7 +176,6 @@ export function Play() {
               <View style={{ flex: 1 }}>
                 <Head size={small ? 32 : 38}>{NAMES[k].name}</Head>
                 <T style={{ color: C.dim, marginTop: 2, fontVariant: ['tabular-nums'] }}>{sub}</T>
-                {isSilent(TAKES[k][take[k]] ?? TAKES[k][0]) ? <T style={{ color: C.gold, fontSize: 14, lineHeight: 19, marginTop: 2 }}>Test build: this one is a silent stand-in.</T> : null}
               </View>
               {k === 'fan' ? <Knob /> : null}
             </View>

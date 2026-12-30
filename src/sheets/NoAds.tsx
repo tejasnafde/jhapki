@@ -24,7 +24,7 @@ export function NoAds() {
       <>
         <Head size={26}>The store is not answering</Head>
         <T style={{ color: C.dim, marginTop: 2 }}>Check your connection and try again. Nothing was charged.</T>
-        <Go label="Try again" disabled={busy} onPress={() => { void wait(loadStore); }} />
+        <Go label="Try again" disabled={busy} onPress={() => { void wait(async () => { if (!(await loadStore())) say('Still no answer. Try again later.'); }); }} />
       </>
     );
   }

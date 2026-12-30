@@ -1,6 +1,6 @@
 // Shared pieces: the look of the approved prototype in React Native.
 import React, { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, PanResponder, Pressable, ScrollView, Text, View, useWindowDimensions, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { FadeIn, FadeInRight, FadeOut, SlideOutDown, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -42,10 +42,19 @@ export function IconTap({ name, label, onPress, color, style }: { name: IconName
   return <Tap accessibilityLabel={label} onPress={onPress} style={[{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }, style]}><Icon name={name} color={color} /></Tap>;
 }
 
-export const T = ({ style, ...rest }: React.ComponentProps<typeof Text>) => <Text maxFontSizeMultiplier={1.4} {...rest} style={[{ fontFamily: F.r, fontSize: 16, lineHeight: 22, color: C.ink }, style]} />;
-export const Head = ({ size = 27, style, children }: { size?: number; style?: StyleProp<TextStyle>; children: React.ReactNode }) => (
-  <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[{ fontFamily: F.head, fontSize: size, lineHeight: Math.round(size * 1.35), color: C.ink }, style]}>{children}</Text>
-);
+/** Android stops the letters at the largest size we allow, but keeps on growing the line height. This takes that part off. */
+function useLine(most: number): number {
+  const { fontScale } = useWindowDimensions();
+  return Platform.OS === 'android' ? Math.min(1, most / fontScale) : 1;
+}
+export function T({ style, ...rest }: React.ComponentProps<typeof Text>) {
+  const own = StyleSheet.flatten(style), line = useLine(1.4) * (own?.lineHeight ?? 22);
+  return <Text maxFontSizeMultiplier={1.4} {...rest} style={[{ fontFamily: F.r, fontSize: 16, color: C.ink }, own, { lineHeight: line }]} />;
+}
+export function Head({ size = 27, style, children }: { size?: number; style?: StyleProp<TextStyle>; children: React.ReactNode }) {
+  const line = useLine(1.3) * Math.round(size * 1.35);
+  return <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[{ fontFamily: F.head, fontSize: size, lineHeight: line, color: C.ink }, style]}>{children}</Text>;
+}
 
 export function Pill({ label, on = false, onPress, role = 'button', style }: { label: string; on?: boolean; onPress: () => void; role?: 'button' | 'radio'; style?: StyleProp<ViewStyle> }) {
   return (
@@ -98,9 +107,9 @@ export function useDrag(h: { start?: () => void; move: (x: number, y: number, fi
 export function Page({ to, title, children }: { to: Place; title: string; children: React.ReactNode }) {
   const { top, bottom } = useSafeAreaInsets(), still = useStill();
   return (
-    <Animated.View entering={still ? undefined : FadeInRight.duration(420).easing(OUT)} exiting={still ? undefined : FadeOut.duration(200)} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: C.black, paddingTop: top + 8 }}>
+    <Animated.View entering={still ? undefined : FadeInRight.duration(420).easing(OUT)} exiting={still ? undefined : FadeOut.duration(200)} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: C.black, paddingTop: top + 8, paddingBottom: bottom }}>
       <IconTap name="back" label="Back" onPress={() => go(to)} style={{ marginLeft: 10 }} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: bottom + 40 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 40 }}>
         <Head size={30} style={{ marginBottom: 6 }}>{title}</Head>
         {children}
       </ScrollView>
@@ -161,9 +170,12 @@ export function Toast() {
 /** A soft dark edge behind text that lies on a picture. Stops are [place, opacity of black], from the top. */
 export function Shade({ id, stops }: { id: string; stops: readonly (readonly [number, number])[] }) {
   return (
-    <Svg pointerEvents="none" width="100%" height="100%" style={{ position: 'absolute' }}>
-      <Defs><LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">{stops.map(([at, o]) => <Stop key={at} offset={at} stopColor="#000" stopOpacity={o} />)}</LinearGradient></Defs>
-      <Rect width="100%" height="100%" fill={`url(#${id})`} />
-    </Svg>
+    // The view reaches over its parent's padding; an Svg with a size in percent does not.
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Svg width="100%" height="100%">
+        <Defs><LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">{stops.map(([at, o]) => <Stop key={at} offset={at} stopColor="#000" stopOpacity={o} />)}</LinearGradient></Defs>
+        <Rect width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+    </View>
   );
 }

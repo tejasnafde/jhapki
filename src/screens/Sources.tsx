@@ -7,12 +7,12 @@ import { TAKES } from '../sounds';
 import { C, F } from '../theme';
 import { Page, T } from '../ui';
 
-const LEFT: Record<Key, number> = { fan: -48, rain: -70, train: -43, cooler: -54, crickets: -40 };
+const LEFT: Record<Key, number> = { fan: -48, rain: -4, train: -43, cooler: -54, crickets: -40 };
 
 export function Sources() {
   return (
     <Page to="settings" title="Where the sounds come from">
-      <T style={{ color: C.dim }}>Real places, recorded by people who gave them away for anyone to use. We trimmed each one, evened out its volume and joined the ends.</T>
+      <T style={{ color: C.dim }}>Recorded in real places. We trimmed each one, evened out its volume and joined the ends. The ceiling fan is Creative Commons CC0. The others are public domain, marked so by the people who uploaded them.</T>
       {KEYS.map((k) => (
         <View key={k} style={{ flexDirection: 'row', gap: 16, paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: C.line }}>
           <RoomSlice k={k} w={170} x={LEFT[k]} style={{ width: 84, height: 84, borderRadius: 14 }} />
