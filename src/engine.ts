@@ -388,7 +388,7 @@ function onDriverError(): void {
   else h?.onStopped(new Error('The audio output stopped twice'));
 }
 
-const picture = (file: number) => ({ uri: Image.resolveAssetSource(file).uri });
+const picture = (file: number) => ({ uri: Image.resolveAssetSource(file)?.uri ?? '' }); // a bundled picture always has one
 /** The player on the lock screen and in the notifications. With a timer, its line shows the night going by on its own. */
 export async function showNowPlaying(n: NowPlaying): Promise<void> {
   const to = timeLeft();
