@@ -1,12 +1,15 @@
 // The one ad: a banner on the house screen (react-native-google-mobile-ads). AdBanner.tsx shows it.
 // Nothing is requested before Google's consent form allows it.
 import { Platform } from 'react-native';
-import { setTelemetryConsent } from './telemetry';
+import { TEST_TOOLS, setTelemetryConsent } from './telemetry';
 import { usePlayer } from './player';
 
-// Google's own test units. Jhapki has no ad units yet; put the real ones here once the owner has approved them,
-// and keep these for __DEV__ and TEST_TOOLS builds, so nobody taps a real ad while testing.
-export const BANNER_UNIT = Platform.OS === 'ios' ? 'ca-app-pub-3940256099942544/2934735716' : 'ca-app-pub-3940256099942544/6300978111';
+// Development builds, and test builds made with APP_TEST_TOOLS=1, use Google's test units, so nobody taps a real ad while
+// testing. Only store builds use the real ones. Never tap a real ad.
+const ios = Platform.OS === 'ios';
+export const BANNER_UNIT = __DEV__ || TEST_TOOLS
+  ? (ios ? 'ca-app-pub-3940256099942544/2934735716' : 'ca-app-pub-3940256099942544/6300978111')
+  : (ios ? 'ca-app-pub-8366452176995091/8887100021' : 'ca-app-pub-8366452176995091/1391753382');
 
 export type AdsModule = typeof import('react-native-google-mobile-ads');
 let mod: AdsModule | null = null;
