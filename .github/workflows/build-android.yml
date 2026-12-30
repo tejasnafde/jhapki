@@ -1,0 +1,69 @@
+# Builds the Android app on GitHub's runners. Start it by hand from the Actions tab.
+# Logs and artifacts of a public repo are public: no step may print a secret, a config file or the environment.
+# The store bundle leaves here signed with a throwaway debug key. The owner signs it on his own computer.
+name: build-android
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Store bundle. Fails while any recording is a silent stand-in"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: build
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      # Read by app.config.js: allows silent stand-ins and shows the test crash row. Empty for the store bundle.
+      APP_TEST_TOOLS: ${{ !inputs.release && '1' || '' }}
+      EXPO_NO_TELEMETRY: "1"
+      CI: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Recordings are real
+        if: inputs.release
+        run: node scripts/standins.js assets/sounds
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      # The Mac never runs npm, so the lockfile can lag behind package.json. Then install and hand the new lockfile back.
+      - name: Install
+        run: npm ci || npm install
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-lock
+          path: package-lock.json
+          retention-days: 7
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Tests
+        run: npm test
+      # Public values, kept out of git all the same. Without them the app builds with telemetry off.
+      - name: Firebase config
+        env:
+          GSJ: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+          GSP: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_B64 }}
+        run: |
+          if [ -n "$GSJ" ]; then printf '%s' "$GSJ" | base64 -d > google-services.json; fi
+          if [ -n "$GSP" ]; then printf '%s' "$GSP" | base64 -d > GoogleService-Info.plist; fi
+      - name: Prebuild
+        run: npx expo prebuild -p android --clean --no-install
+      - name: Gradle
+        working-directory: android
+        run: ./gradlew --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a -Pandroid.enableMinifyInReleaseBuilds=false ${{ inputs.release && ':app:bundleRelease' || ':app:assembleRelease' }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jhapki-${{ inputs.release && 'aab' || 'apk' }}
+          path: android/app/build/outputs/${{ inputs.release && 'bundle/release/app-release.aab' || 'apk/release/app-release.apk' }}
+          if-no-files-found: error
+          retention-days: 7
